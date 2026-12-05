@@ -1,5 +1,8 @@
 ### Changelog
 
+### Unreleased
+- 3CX: on/off switches such as `ENABLE_2FA` and `REQUIRE_2FA` keep their value when it is a flag (`0`, `1`, `true`, `false`), so the 2FA status stays readable. Any other value under those names is still masked
+
 ### 3.7
 - `plugin/`: back to instructions only, as the Claude directory accepts no Python files from publishers that are not verified organizations. When netblur is missing, the skill asks and then installs the wheel attached to the GitHub release, pinned by version and SHA-256 checksum
 - Tests check that `plugin/` holds only Markdown, JSON, images and the license, and that the skill pins both version and checksum

@@ -112,6 +112,9 @@ NV_SECRET_NAME = re.compile(r'pass|secret|pin|key|token|hash|rps|quickmeeting|op
 # Property names that describe a setting (length, count, flag, expiry, address) rather than hold a secret.
 NV_SETTING_NAME = re.compile(r'(?:^|_)(?:IP|ADDR|ADDRESS|HOST|PORT)$|INTERFACE|LENGTH$|COUNT$|ENABLED$|'
                              r'REQUIRED$|TIMEOUT$|MINUTES$|EXPIRE[DS]?(?:_AT)?$|^ALLOW_|^SHOW|^USE_|PROTECTED$', re.I)
+# On/off switches (3CX ENABLE_2FA, REQUIRE_2FA): kept only when the value is a flag, never a PIN or a key.
+NV_FLAG_NAME = re.compile(r'^(?:ENABLE|REQUIRE|DISABLE|FORCE)_', re.I)
+NV_FLAG_VALUE = re.compile(r'[01]|true|false', re.I)
 NV_NAME = re.compile(r'<(Name|name|Key|key)>([^<]*)</\1>')
 NV_VALUE = re.compile(r'<(Value|value)>([^<]*)</\1>')
 # XML escaped inside a text value, e.g. &lt;Password&gt;x&lt;/Password&gt; in phone provisioning blobs.
@@ -637,7 +640,8 @@ def clean_line(line, ctx):
     val = NV_VALUE.search(body)
     if val and ctx.nv_secret and (not nv or val.start() > nv.start()):
         v = val.group(2).strip()
-        setting = ctx.nv_name and NV_SETTING_NAME.search(ctx.nv_name) and len(v) <= 32
+        setting = ctx.nv_name and ((NV_SETTING_NAME.search(ctx.nv_name) and len(v) <= 32)
+                                   or (NV_FLAG_NAME.search(ctx.nv_name) and NV_FLAG_VALUE.fullmatch(v)))
         if v and not trivial(v) and not setting:
             spans.append((val.start(2), val.end(2), 'REDACTED'))
         ctx.nv_secret = False

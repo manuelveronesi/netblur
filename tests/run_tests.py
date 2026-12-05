@@ -165,6 +165,10 @@ def test_3cx(tmp):
           '   <Value>LEAKdesk</Value>\n  </DNProperty>\n'
           '  <DNProperty>\n   <Name>SIPINTERFACEIP</Name>\n   <Type>String</Type>\n'
           '   <Value>192.0.2.10</Value>\n  </DNProperty>\n'
+          '  <DNProperty>\n   <Name>ENABLE_2FA</Name>\n   <Type>String</Type>\n'
+          '   <Value>1</Value>\n  </DNProperty>\n'
+          '  <DNProperty>\n   <Name>REQUIRE_2FA_PIN</Name>\n   <Type>String</Type>\n'
+          '   <Value>LEAK2468</Value>\n  </DNProperty>\n'
           '  <Settings>&lt;PhoneDeviceSettings Secret="LEAKsecret"&gt;&lt;Password&gt;LEAKesc&lt;/Password&gt;'
           '&lt;/PhoneDeviceSettings&gt;</Settings>\n </Extension>\n <licensekey>LEAK-LICENSE</licensekey>\n'
           '</PhoneSystem>\n')
@@ -179,6 +183,7 @@ def test_3cx(tmp):
         body = text(copies[0])
         check('3cx: no LEAK left', 'LEAK' not in body)
         check('3cx: technical setting kept', '192.0.2.10' in body)
+        check('3cx: 2FA flag kept', '<Name>ENABLE_2FA</Name>\n   <Type>String</Type>\n   <Value>1</Value>' in body)
     check('3cx: skipped folders listed', 'Skipped: DbTables' in out and 'Skipped: recordings' in out)
 
 

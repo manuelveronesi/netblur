@@ -163,6 +163,13 @@ COMMENT = re.compile(r'^\s*(?:;|#|//|--|!)')
 URL_CRED = re.compile(r'(?i)\b[a-z][a-z0-9+.-]*://([^:/@\s"\']+):([^\s"\']+)@([^@\s"\'/]+)')
 CMD_CRED = re.compile(r'([A-Za-z0-9._-]+):([^\s"\']+)@([^@\s"\'/:]+)')
 CMD_CRED_TRIGGER = re.compile(r'(?i)set script|execute backup|execute restore')
+# FortiOS backup/restore commands with positional credentials, also inside automation stitch scripts:
+#   execute backup config sftp <file> <server[:port]> <user> <password> [<backup_password>]
+#   execute backup config ftp <file> <server[:port]> [<user> <password>] [<backup_password>]
+#   execute backup config tftp <file> <server> [<backup_password>]
+#   execute backup config usb <file> [<backup_password>]
+FORTI_XFER = re.compile(r'(?i)\bexecute\s+(?:backup|restore)\s+[\w-]+(?:\s+vdom\s+\S+)?\s+'
+                        r'(?P<proto>s?ftp|scp|tftp|usb)\s+(?P<args>[^"\r\n]*)')
 # Asterisk: register => [peer?][transport://]user[@domain]:secret[:authuser]@host, and dial strings with credentials.
 AST_REGISTER = re.compile(r'(?i)^\s*register\s*=>\s*(?:\w+\?)?(?:\w+://)?[^\s:]+(?:@[^\s:@]+)?:(?P<secret>[^:@\s]+)(?=(?::[^@\s]+)?@)')
 AST_DIAL = re.compile(r'(?i)\b(?:SIP|PJSIP|IAX2?|SKINNY)/[^/:@\s,()]+:(?P<secret>[^@/\s,()]+)@')
@@ -216,6 +223,30 @@ def is_secret_name(name, json=False):
     if len(low) > 6 and low.endswith(SETTING_SUFFIX):
         return False
     return bool(SECRET_NAME.search(low))
+
+
+def forti_xfer_spans(body):
+    """Passwords given as positional arguments of FortiOS backup and restore commands."""
+    spans = []
+    for m in FORTI_XFER.finditer(body):
+        args = [(a.start(), a.end()) for a in re.finditer(r'\S+', m.group('args'))]
+        if any(CMD_CRED.fullmatch(m.group('args')[a:b]) for a, b in args):
+            continue  # user:password@host form, handled by CMD_CRED
+        proto = m.group('proto').lower()
+        if proto == 'usb':
+            secret = args[1:]
+        elif proto == 'tftp':
+            secret = args[2:]
+        elif len(args) == 3:
+            secret = args[2:]  # ftp without login: the third argument is the backup password
+        else:
+            secret = args[3:]
+        base = m.start('args')
+        for a, b in secret:
+            value = m.group('args')[a:b]
+            if value.lower() != 'redacted' and not trivial(value):
+                spans.append((base + a, base + b, 'REDACTED'))
+    return spans
 
 
 def apply_spans(body, spans):
@@ -631,6 +662,7 @@ def clean_line(line, ctx):
     for m in creds:
         if m.group(2).strip('"\'').lower() != 'redacted':
             spans.append((m.start(2), m.end(2), 'REDACTED'))
+    spans += [s for s in forti_xfer_spans(body) if not spans_cover(spans, s[0])]
     is_json = bool(re.search(r'"\s*:', body))
     is_xml = stripped.startswith('<')
     nv = NV_NAME.search(body)

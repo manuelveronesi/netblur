@@ -1,6 +1,7 @@
 ### Changelog
 
 ### Unreleased
+- FortiOS: passwords given as positional arguments of `execute backup` and `execute restore` (sftp, ftp, scp, tftp, usb), also inside automation stitch scripts (`set script`), are masked. Server, port, user and file name stay readable
 - 3CX: on/off switches such as `ENABLE_2FA` and `REQUIRE_2FA` keep their value when it is a flag (`0`, `1`, `true`, `false`), so the 2FA status stays readable. Any other value under those names is still masked
 
 ### 3.7

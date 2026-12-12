@@ -553,15 +553,14 @@ def test_plugin_guard(tmp):
     extra = [p.relative_to(ROOT).as_posix() for p in (ROOT / 'plugin').rglob('*')
              if p.is_file() and p.suffix.lower() not in allowed and p.name != 'LICENSE']
     check('plugin: directory version holds only Markdown, JSON, images and the license', not extra, extra)
-    # tools/release.ps1 rewrites these two spots of the skill: each must be there exactly once
-    check('plugin: release script finds the install pin in the skill', len(re.findall(
-        r'/releases/download/v[^/]+/netblur-[^-]+-py3-none-any\.whl#sha256=[0-9a-f]{64}', skill)) == 1)
+    # the directory refuses a skill that installs or downloads software: the user installs netblur
+    check('plugin: skill installs and downloads nothing',
+          not re.search(r'pip install|pip download|releases/download|\.whl', skill))
+    # tools/release.ps1 rewrites this spot of the skill: it must be there exactly once
     check('plugin: release script finds the upgrade version in the skill',
           len(re.findall(r'version older than [0-9.]+', skill)) == 1)
-    check('plugin: skill pins the release by version and checksum', re.search(
-        r'/releases/download/v%s/netblur-%s-py3-none-any\.whl#sha256=[0-9a-f]{64}"' % (
-            re.escape(module.VERSION), re.escape(module.VERSION)), skill) is not None)
-
+    check('plugin: skill upgrade version matches netblur',
+          'version older than %s,' % module.VERSION in skill)
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='netblur-tests-'))

@@ -1,6 +1,7 @@
 ### Changelog
 
 ### Unreleased
+- `plugin/`: the skill no longer installs netblur, because the Claude directory refuses plugins that install packages without a person's review. When netblur is missing, Claude points the user to the install instructions and waits. The release script no longer pins the wheel in the skill, and the tests check that the skill installs and downloads nothing
 - 3CX: on/off switches such as `ENABLE_2FA` and `REQUIRE_2FA` keep their value when it is a flag (`0`, `1`, `true`, `false`), so the 2FA status stays readable. Any other value under those names is still masked
 
 ### 3.7

@@ -61,6 +61,10 @@ def test_samples(tmp):
           (work / 'plain_NO-SECRETS-FOUND.conf').exists())
     check('samples: plain file copied unchanged',
           (work / 'plain_NO-SECRETS-FOUND.conf').read_bytes() == (work / 'plain.conf').read_bytes())
+    fg = text(work / 'fortigate_SANITIZED.conf')
+    check('fortigate: positional backup credentials masked, server and user kept',
+          'LEAK' not in fg and 'execute backup config sftp FGT/bck.conf 192.0.2.53 bck_test REDACTED' in fg
+          and 'ftp_test REDACTED REDACTED' in fg and 'FGT/u.conf REDACTED' in fg)
     fw = text(work / 'fortiweb-script_SANITIZED.conf')
     check('samples: public certificate kept', 'BEGIN CERTIFICATE' in fw and 'MIIBpublicCERTOK' in fw)
     check('samples: user:password@host masked', 'backupuser:REDACTED@192.0.2.53' in fw)

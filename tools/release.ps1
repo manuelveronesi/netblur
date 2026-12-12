@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Release a new version of netblur: version bump, wheel, checksum pin for the Claude plugin,
+  Release a new version of netblur: version bump, wheel, minimum version in the Claude skill,
   tests, commit, tag, push and GitHub release with the wheel attached.
 
 .DESCRIPTION
@@ -12,12 +12,12 @@
        tag not used yet, GitHub CLI signed in, CHANGELOG.md section present.
     2. Sets the version in netblur.py and in both plugin manifests.
     3. Builds the wheel, checks that its netblur.py is the repository's, computes its SHA-256 and
-       pins version and checksum in plugin/skills/netblur/SKILL.md.
+       sets the minimum version in plugin/skills/netblur/SKILL.md.
     4. Runs the test suite.
     5. Shows the changes and asks for confirmation, then commits, tags, pushes and creates the
        GitHub release with the wheel and the changelog section as notes.
-    6. Downloads the wheel from the release with pip, checksum included, to prove the pinned
-       command in the skill works, and copies netblur.py and README.md to the install folder.
+    6. Downloads the wheel from the release with pip, checksum included, to prove the published
+       file is the one built here, and copies netblur.py and README.md to the install folder.
 
   With -DryRun it stops before the commit and leaves the changes in the working tree, so you can
   look at them (git diff) and discard them (git checkout -- . ; git clean -fd plugin).
@@ -136,7 +136,6 @@ if ($inWheel -ne (ReadText 'netblur.py')) { Fail "the netblur.py inside the whee
 $sha = (Get-FileHash $wheel -Algorithm SHA256).Hash.ToLower()
 Write-Host "  $wheelName"
 Write-Host "  sha256 $sha"
-ReplaceOnce 'plugin/skills/netblur/SKILL.md' '/releases/download/v[^/]+/netblur-[^-]+-py3-none-any\.whl#sha256=[0-9a-f]{64}' "/releases/download/v$Version/$wheelName#sha256=$sha"
 ReplaceOnce 'plugin/skills/netblur/SKILL.md' 'version older than [0-9.]+' "version older than $Version"
 
 # ------------------------------------------------------------------ 4. tests and local install
@@ -172,13 +171,13 @@ Git push -q origin main "v$Version" | Out-Null
 Write-Host "  pushed $((Git log --format='%h %s' -1) -join '') and tag v$Version"
 
 $notesFile = Join-Path $dist 'notes.md'
-$body = "The wheel attached to this release is the package the netblur plugin for Claude installs when netblur is missing, pinned by version and SHA-256 checksum.`n`nSHA-256 of ``$wheelName``: ``$sha```n`n### $Version`n$notes`n`nFull list in [CHANGELOG.md](https://github.com/$Owner/blob/main/CHANGELOG.md).`n"
+$body = "The wheel attached to this release can be installed with pip, pinned by its SHA-256 checksum.`n`nSHA-256 of ``$wheelName``: ``$sha```n`n### $Version`n$notes`n`nFull list in [CHANGELOG.md](https://github.com/$Owner/blob/main/CHANGELOG.md).`n"
 [IO.File]::WriteAllText($notesFile, $body, $Utf8)
 & $Gh release create "v$Version" $wheel -R $Owner --title "netblur $Version" --notes-file $notesFile
 if ($LASTEXITCODE -ne 0) { Fail "the release was not created: commit and tag are already on GitHub, run gh release create v$Version by hand" }
 
 # ------------------------------------------------------------------ 6. verify
-Step "Verify the pinned install command"
+Step "Verify the published wheel"
 $check = Join-Path $dist 'pipcheck'
 & $Python -m pip download --no-deps -q --disable-pip-version-check -d $check "https://github.com/$Owner/releases/download/v$Version/$wheelName#sha256=$sha"
 if ($LASTEXITCODE -ne 0) { Fail "pip could not download the wheel from the release with the pinned checksum" }

@@ -14,7 +14,7 @@ Supported formats include Fortinet, Cisco IOS and ASA, Zyxel, MikroTik, Juniper,
 
 ### What it runs and where data goes
 
-The plugin itself contains only instructions for Claude. netblur is a single Python module (Python 3.9 or later, no dependencies) that runs on the machine where Claude works, writes the sanitized copies next to the originals and never connects to the Internet. If netblur is not installed, Claude asks you before installing it with pip from the project's GitHub release, pinned by version and SHA-256 checksum, so pip refuses any file other than the published one. Nothing is sent anywhere by the plugin or by netblur.
+The plugin itself contains only instructions for Claude. netblur is a single Python module (Python 3.9 or later, no dependencies) that runs on the machine where Claude works, writes the sanitized copies next to the originals and never connects to the Internet. Claude does not install netblur: if it is missing, Claude tells you and points you to the [install instructions](https://github.com/manuelveronesi/netblur#install), and waits until you have installed it. Nothing is sent anywhere by the plugin or by netblur.
 
 netblur protects a file only if it runs before the file reaches the conversation. A file you have already attached or uploaded has already been shared: sanitize it on your computer first, or let Claude Code run netblur locally.
 
